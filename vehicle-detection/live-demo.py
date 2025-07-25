@@ -5,7 +5,7 @@ import cv2
 model = YOLO("vehicle-detection-v2.pt")
 
 # Open a video file
-cap = cv2.VideoCapture('input3.mp4')
+cap = cv2.VideoCapture('input2.mp4')
 
 while True:
     ret, frame = cap.read()
@@ -13,7 +13,7 @@ while True:
         break
 
     # Run YOLOv8 inference (real-time)
-    results = model.predict(source=frame, conf=0.15,
+    results = model.predict(source=frame, conf=0.39,
                             stream=True)
 
     # Plot and display detections
