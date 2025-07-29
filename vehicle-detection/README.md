@@ -201,4 +201,4 @@ Feel free to submit issues and enhancement requests!
 
 ## 📄 License
 
-This project is part of the Smart-Eye system for intelligent vehicle monitoring. 
+This project is part of the Smart-Eye project for intelligent safe city systems
