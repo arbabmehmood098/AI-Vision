@@ -47,30 +47,26 @@ pip install -r requirements.txt
 
 ## �� Quick Start
 
-1. **Choose a sample input video** (provided):
-   - `input1.mp4` (large sample)
-   - `input2.mp4` (smaller sample)
-
-2. **Configure the counting zone** in `config.py`:
+1. **Set your input video path** in `config.py`:
    ```python
-   VIDEO_PATH = "input1.mp4"  # or "input2.mp4"
+   VIDEO_PATH = "your_input_video.mp4"
    COUNTING_BOX = [200, 300, 800, 500]  # [x1, y1, x2, y2]
    ```
 
-3. **Run the vehicle counter**:
+2. **Run the vehicle counter**:
    ```bash
    python vehicle-counter.py
    ```
 
-4. **Controls**:
+3. **Controls**:
    - Press `q` to quit
-   - Output video saves as `output1.mp4` or `output2.mp4` (edit code to change output name)
+   - Output video saves as specified in your configuration (edit code to change output name)
 
 ## ⚙️ Configuration
 
 ### **Video Settings**
 ```python
-VIDEO_PATH = "input1.mp4"  # or "input2.mp4"
+VIDEO_PATH = "your_input_video.mp4"
 MODEL_PATH = "vehicle-detection-v3.pt"  # YOLO model
 ```
 
@@ -133,8 +129,7 @@ Updated counts - car: 0, htv: 1
 ```
 
 ### **Video Output**
-- `output1.mp4` and `output2.mp4` are sample outputs generated from the provided input videos
-- Each output contains all overlays and counters
+- Output video contains all overlays and counters
 - Same resolution as display
 - MP4 format for compatibility
 
@@ -188,10 +183,6 @@ vehicle-detection/
 ├── requirements.txt          # Python dependencies
 ├── README.md                 # This file
 ├── vehicle-detection-v3.pt   # YOLO model
-├── input1.mp4                # Sample input video 1
-├── input2.mp4                # Sample input video 2
-├── output1.mp4               # Sample output video 1
-├── output2.mp4               # Sample output video 2
 └── results/                  # Model evaluation results and images
 ```
 

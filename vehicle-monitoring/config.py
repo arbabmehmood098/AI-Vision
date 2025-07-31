@@ -1,7 +1,7 @@
 # Vehicle Counter Configuration
 
 # Video settings
-VIDEO_PATH = "input1.mp4"  # Change this to your video file
+VIDEO_PATH = "your-input-video.mp4"  # Change this to your video file
 MODEL_PATH = "vehicle-detection-v3.pt"
 
 # Display settings
