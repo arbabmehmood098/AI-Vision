@@ -26,7 +26,7 @@ transform = transforms.Compose([
 
 # ----- Video Source -----
 # Change to 0 for webcam
-cap = cv2.VideoCapture(1)
+cap = cv2.VideoCapture(0)
 
 # Set frame size to 800x600
 FRAME_WIDTH = 800
@@ -63,8 +63,33 @@ while cap.isOpened():
 
     overlay = cv2.addWeighted(frame, 0.6, density_map, 0.4, 0)
 
-    cv2.putText(overlay, f"Estimated Count: {int(count)}", (10, 50),
-                cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255, 255, 255), 3)
+    font = cv2.FONT_HERSHEY_DUPLEX
+    font_scale = 1.2
+    thickness = 2
+    text = f"Estimated Count: {int(count)}"
+    text_size, _ = cv2.getTextSize(text, font, font_scale, thickness)
+    text_x = 20
+    text_y = 50
+
+    # Draw a filled rectangle as background for better readability
+    cv2.rectangle(
+        overlay,
+        (text_x - 10, text_y - text_size[1] - 10),
+        (text_x + text_size[0] + 10, text_y + 10),
+        (0, 0, 0),  # Black background
+        thickness=cv2.FILLED
+    )
+
+    cv2.putText(
+        overlay,
+        text,
+        (text_x, text_y),
+        font,
+        font_scale,
+        (255, 255, 255),
+        thickness,
+        cv2.LINE_AA
+    )
 
     cv2.imshow("Crowd Detection", overlay)
 
