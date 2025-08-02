@@ -32,6 +32,11 @@ cap = cv2.VideoCapture(0)
 FRAME_WIDTH = 800
 FRAME_HEIGHT = 600
 
+# ----- Output Video Writer -----
+fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+out = cv2.VideoWriter('output.mp4', fourcc, cap.get(
+    cv2.CAP_PROP_FPS) or 20.0, (FRAME_WIDTH, FRAME_HEIGHT))
+
 while cap.isOpened():
     ret, frame = cap.read()
     if not ret:
@@ -66,7 +71,7 @@ while cap.isOpened():
     font = cv2.FONT_HERSHEY_DUPLEX
     font_scale = 1.2
     thickness = 2
-    text = f"Estimated Count: {int(count)}"
+    text = f"Crowd strength: {int(count)}"
     text_size, _ = cv2.getTextSize(text, font, font_scale, thickness)
     text_x = 20
     text_y = 50
@@ -92,9 +97,11 @@ while cap.isOpened():
     )
 
     cv2.imshow("Crowd Detection", overlay)
+    out.write(overlay)  # Write the frame to output video
 
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
 cap.release()
+out.release()  # Release the video writer
 cv2.destroyAllWindows()
