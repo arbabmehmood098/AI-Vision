@@ -29,6 +29,25 @@ As part of the **Smart Eye** project, this module is used for real-time crowd mo
 3. **Model**  
    The pre-trained model [`partBmodel_best.pth.tar`](partBmodel_best.pth.tar) is included for immediate use.
 
+## 🎥 Configuring the Input Video
+
+By default, the module uses your webcam as the input source. To use a video file instead, open `crowd-counter.py` and locate the following line:
+
+```python
+cap = cv2.VideoCapture(0)
+```
+
+Replace `0` with the path to your video file. For example:
+
+```python
+cap = cv2.VideoCapture("your_video.mp4")
+```
+
+- Use `0` for the default webcam.
+- Use a file path (e.g., `"videos/crowd_scene.mp4"`) to process a saved video.
+
+Make sure the video file exists at the specified location before running the script.
+
 ## 📖 Citation
 
 If you use this module, please cite the original authors:
@@ -46,4 +65,4 @@ If you use this module, please cite the original authors:
 ## 🙏 Acknowledgements
 
 - [leeyeehoo/CSRNet-pytorch](https://github.com/leeyeehoo/CSRNet-pytorch) for the original implementation.
-- The Smart Eye team for integration and real-
+- The Smart Eye team for integration and real-time enhancements
