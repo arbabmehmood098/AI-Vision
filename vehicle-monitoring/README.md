@@ -2,6 +2,17 @@
 
 A sophisticated vehicle counting system that uses YOLO object detection and DeepSORT tracking to count vehicles in a designated counting zone. Features intelligent classification correction and high-quality video output.
 
+---
+
+## 🏷️ Model Training & Dataset
+
+This model was trained on the [Vehicle Detection v2 dataset](https://app.roboflow.com/fahads-workspace-mtddw/vehicle-detection-v2-tk3i7/1) and further fine-tuned on the [Vehicle Detection v5 dataset](https://app.roboflow.com/fahads-workspace-mtddw/vehicle-detection-v5-yi3vk/1), both prepared and hosted on Roboflow.
+
+- **Base training:** [Vehicle Detection v2](https://app.roboflow.com/fahads-workspace-mtddw/vehicle-detection-v2-tk3i7/1)
+- **Fine-tuning:** [Vehicle Detection v5](https://app.roboflow.com/fahads-workspace-mtddw/vehicle-detection-v5-yi3vk/1)
+
+---
+
 ## 🚗 Features
 
 ### **Multi-class Vehicle Detection**
