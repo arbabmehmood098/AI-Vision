@@ -69,10 +69,10 @@ class VehicleProcessor:
         """Set counting box based on frame dimensions"""
         if self.counting_box is None:
             # Set counting box to bottom center area of frame
-            box_width = frame_width // 3
-            box_height = frame_height // 4
-            x1 = frame_width // 3
-            y1 = frame_height - box_height - 50
+            box_width = frame_width
+            box_height = frame_height // 2
+            x1 = 0
+            y1 = frame_height - box_height
             x2 = x1 + box_width
             y2 = y1 + box_height
             self.counting_box = [x1, y1, x2, y2]
