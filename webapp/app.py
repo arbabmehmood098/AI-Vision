@@ -1,3 +1,8 @@
+from processors.weapon_processor import WeaponProcessor
+from processors.anpr_processor import ANPRProcessor
+from processors.vehicle_processor import VehicleProcessor
+from processors.crowd_processor import CrowdProcessor
+from processors.face_processor import FaceProcessor
 from flask import Flask, render_template, request, Response, jsonify
 from flask_socketio import SocketIO, emit
 import cv2
@@ -9,25 +14,25 @@ import os
 import sys
 import json
 from werkzeug.utils import secure_filename
+import eventlet
 
 # Add the parent directories to path for imports
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'face-dataset-generator'))
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'crowd-monitoring'))
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'vehicle-monitoring'))
+sys.path.append(os.path.join(os.path.dirname(
+    __file__), '..', 'face-dataset-generator'))
+sys.path.append(os.path.join(os.path.dirname(
+    __file__), '..', 'crowd-monitoring'))
+sys.path.append(os.path.join(os.path.dirname(
+    __file__), '..', 'vehicle-monitoring'))
 
-from processors.face_processor import FaceProcessor
-from processors.crowd_processor import CrowdProcessor
-from processors.vehicle_processor import VehicleProcessor
-from processors.anpr_processor import ANPRProcessor
-from processors.weapon_processor import WeaponProcessor
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'smart_eye_secret_key'
 app.config['UPLOAD_FOLDER'] = 'uploads'
-socketio = SocketIO(app, cors_allowed_origins="*")
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet")
 
 # Ensure upload folder exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
 
 class VideoProcessor:
     def __init__(self):
@@ -36,7 +41,7 @@ class VideoProcessor:
         self.processing_active = False
         self.video_source = None  # 'webcam' or 'upload'
         self.uploaded_video_path = None
-        
+
         # Initialize processors
         self.processors = {
             'face_recognition': FaceProcessor(),
@@ -45,14 +50,14 @@ class VideoProcessor:
             'anpr': ANPRProcessor(),
             'weapon_detection': WeaponProcessor()
         }
-        
+
     def set_video_source(self, source_type, video_path=None):
         """Set video source to webcam or uploaded video"""
         if self.cap:
             self.cap.release()
-            
+
         self.video_source = source_type
-        
+
         if source_type == 'webcam':
             self.cap = cv2.VideoCapture(0)
         elif source_type == 'upload' and video_path:
@@ -60,27 +65,28 @@ class VideoProcessor:
             self.cap = cv2.VideoCapture(video_path)
         else:
             return False
-            
+
         return self.cap.isOpened()
-    
+
     def set_processor(self, processor_name):
         """Set the current processing mode"""
         if processor_name in self.processors:
             self.current_processor = self.processors[processor_name]
             return True
         return False
-    
+
     def start_processing(self):
         """Start video processing"""
         self.processing_active = True
-        threading.Thread(target=self._process_video, daemon=True).start()
-    
+        # Use Flask-SocketIO's background task for eventlet compatibility
+        socketio.start_background_task(self._process_video)
+
     def stop_processing(self):
         """Stop video processing"""
         self.processing_active = False
         if self.cap:
             self.cap.release()
-    
+
     def _process_video(self):
         """Main video processing loop"""
         while self.processing_active and self.cap and self.cap.isOpened():
@@ -92,60 +98,65 @@ class VideoProcessor:
                     continue
                 else:
                     break
-            
             # Process frame if processor is set
             if self.current_processor:
-                processed_frame, results = self.current_processor.process_frame(frame)
-                
+                processed_frame, results = self.current_processor.process_frame(
+                    frame)
                 # Convert frame to base64 for streaming
                 _, buffer = cv2.imencode('.jpg', processed_frame)
                 frame_data = base64.b64encode(buffer).decode('utf-8')
-                
                 # Emit frame and results to frontend
                 socketio.emit('video_frame', {
                     'frame': frame_data,
                     'results': results
                 })
-            
+                # Yield to eventlet event loop for proper async delivery
+                socketio.sleep(0)
             time.sleep(0.033)  # ~30 FPS
+
 
 # Global video processor instance
 video_processor = VideoProcessor()
+
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
+
 @app.route('/upload_video', methods=['POST'])
 def upload_video():
     if 'video' not in request.files:
         return jsonify({'error': 'No video file provided'}), 400
-    
+
     file = request.files['video']
     if file.filename == '':
         return jsonify({'error': 'No file selected'}), 400
-    
+
     if file:
         filename = secure_filename(file.filename)
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         file.save(filepath)
-        
+
         # Set video source to uploaded file
         if video_processor.set_video_source('upload', filepath):
             return jsonify({'success': 'Video uploaded successfully', 'filename': filename})
         else:
             return jsonify({'error': 'Failed to load video file'}), 400
 
+
 @socketio.on('set_video_source')
 def handle_set_video_source(data):
     source_type = data.get('source_type')
-    
+
     if source_type == 'webcam':
         success = video_processor.set_video_source('webcam')
         emit('video_source_set', {'success': success, 'source': 'webcam'})
     elif source_type == 'upload':
         # Video should be uploaded first via /upload_video endpoint
-        emit('video_source_set', {'success': False, 'message': 'Please upload a video first'})
+        emit('video_source_set', {'success': False,
+             'message': 'Please upload a video first'})
+
 
 @socketio.on('set_processor')
 def handle_set_processor(data):
@@ -153,25 +164,28 @@ def handle_set_processor(data):
     success = video_processor.set_processor(processor_name)
     emit('processor_set', {'success': success, 'processor': processor_name})
 
+
 @socketio.on('start_processing')
 def handle_start_processing():
     video_processor.start_processing()
     emit('processing_started', {'status': 'started'})
+
 
 @socketio.on('stop_processing')
 def handle_stop_processing():
     video_processor.stop_processing()
     emit('processing_stopped', {'status': 'stopped'})
 
+
 @socketio.on('connect')
 def handle_connect():
-    print('Client connected')
     emit('connected', {'status': 'Connected to Smart Eye server'})
+
 
 @socketio.on('disconnect')
 def handle_disconnect():
-    print('Client disconnected')
     video_processor.stop_processing()
+
 
 if __name__ == '__main__':
     socketio.run(app, debug=True, host='0.0.0.0', port=5000)

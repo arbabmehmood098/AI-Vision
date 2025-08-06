@@ -173,7 +173,6 @@ class SmartEyeApp {
     updateVideoFrame(frameData) {
         const videoFeed = document.getElementById('videoFeed');
         const placeholder = document.getElementById('videoPlaceholder');
-        
         videoFeed.src = `data:image/jpeg;base64,${frameData}`;
         videoFeed.style.display = 'block';
         placeholder.style.display = 'none';
