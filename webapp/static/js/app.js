@@ -1,0 +1,326 @@
+class SmartEyeApp {
+    constructor() {
+        this.socket = null;
+        this.currentProcessor = null;
+        this.currentSource = null;
+        this.isProcessing = false;
+        
+        this.init();
+    }
+    
+    init() {
+        this.initSocketIO();
+        this.initEventListeners();
+        this.updateUI();
+    }
+    
+    initSocketIO() {
+        this.socket = io();
+        
+        this.socket.on('connect', () => {
+            console.log('Connected to server');
+            this.updateConnectionStatus(true);
+        });
+        
+        this.socket.on('disconnect', () => {
+            console.log('Disconnected from server');
+            this.updateConnectionStatus(false);
+        });
+        
+        this.socket.on('connected', (data) => {
+            console.log('Server response:', data.status);
+        });
+        
+        this.socket.on('video_frame', (data) => {
+            this.updateVideoFrame(data.frame);
+            this.updateResults(data.results);
+        });
+        
+        this.socket.on('video_source_set', (data) => {
+            if (data.success) {
+                this.currentSource = data.source;
+                this.updateUI();
+                console.log(`Video source set to: ${data.source}`);
+            } else {
+                alert(data.message || 'Failed to set video source');
+            }
+            this.hideLoading();
+        });
+        
+        this.socket.on('processor_set', (data) => {
+            if (data.success) {
+                this.currentProcessor = data.processor;
+                this.updateProcessorButtons();
+                console.log(`Processor set to: ${data.processor}`);
+            } else {
+                alert('Failed to set processor');
+            }
+        });
+        
+        this.socket.on('processing_started', (data) => {
+            this.isProcessing = true;
+            this.updateUI();
+            console.log('Processing started');
+        });
+        
+        this.socket.on('processing_stopped', (data) => {
+            this.isProcessing = false;
+            this.updateUI();
+            this.hideVideoFrame();
+            console.log('Processing stopped');
+        });
+    }
+    
+    initEventListeners() {
+        // Video source controls
+        document.getElementById('webcamBtn').addEventListener('click', () => {
+            this.setVideoSource('webcam');
+        });
+        
+        document.getElementById('uploadBtn').addEventListener('click', () => {
+            document.getElementById('videoUpload').click();
+        });
+        
+        document.getElementById('videoUpload').addEventListener('change', (e) => {
+            this.uploadVideo(e.target.files[0]);
+        });
+        
+        // Playback controls
+        document.getElementById('startBtn').addEventListener('click', () => {
+            this.startProcessing();
+        });
+        
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            this.stopProcessing();
+        });
+        
+        // Processing mode buttons
+        document.querySelectorAll('.btn-processing').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const processor = btn.getAttribute('data-processor');
+                this.setProcessor(processor);
+            });
+        });
+    }
+    
+    updateConnectionStatus(connected) {
+        const statusDot = document.getElementById('connectionStatus');
+        const statusText = document.getElementById('statusText');
+        
+        if (connected) {
+            statusDot.classList.add('connected');
+            statusText.textContent = 'Connected';
+        } else {
+            statusDot.classList.remove('connected');
+            statusText.textContent = 'Disconnected';
+        }
+    }
+    
+    setVideoSource(source) {
+        this.showLoading();
+        this.socket.emit('set_video_source', { source_type: source });
+    }
+    
+    async uploadVideo(file) {
+        if (!file) return;
+        
+        this.showLoading();
+        
+        const formData = new FormData();
+        formData.append('video', file);
+        
+        try {
+            const response = await fetch('/upload_video', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                this.currentSource = 'upload';
+                this.updateUI();
+                console.log('Video uploaded successfully');
+            } else {
+                alert(result.error || 'Failed to upload video');
+            }
+        } catch (error) {
+            console.error('Upload error:', error);
+            alert('Failed to upload video');
+        }
+        
+        this.hideLoading();
+    }
+    
+    setProcessor(processor) {
+        this.socket.emit('set_processor', { processor: processor });
+    }
+    
+    startProcessing() {
+        if (!this.currentSource || !this.currentProcessor) {
+            alert('Please select a video source and processing mode first');
+            return;
+        }
+        
+        this.socket.emit('start_processing');
+    }
+    
+    stopProcessing() {
+        this.socket.emit('stop_processing');
+    }
+    
+    updateVideoFrame(frameData) {
+        const videoFeed = document.getElementById('videoFeed');
+        const placeholder = document.getElementById('videoPlaceholder');
+        
+        videoFeed.src = `data:image/jpeg;base64,${frameData}`;
+        videoFeed.style.display = 'block';
+        placeholder.style.display = 'none';
+    }
+    
+    hideVideoFrame() {
+        const videoFeed = document.getElementById('videoFeed');
+        const placeholder = document.getElementById('videoPlaceholder');
+        
+        videoFeed.style.display = 'none';
+        placeholder.style.display = 'flex';
+    }
+    
+    updateResults(results) {
+        const container = document.getElementById('resultsContainer');
+        
+        if (!results || Object.keys(results).length === 0) {
+            container.innerHTML = `
+                <div class="no-results">
+                    <i class="fas fa-chart-bar"></i>
+                    <p>No results available</p>
+                </div>
+            `;
+            return;
+        }
+        
+        let resultsHTML = '<div class="results-content">';
+        
+        // Face Recognition Results
+        if (results.detected_faces !== undefined) {
+            resultsHTML += `
+                <div class="result-item">
+                    <h4><i class="fas fa-user-check"></i> Face Recognition</h4>
+                    <p>Total Faces: ${results.detected_faces.length}</p>
+                    <p>Recognized: ${results.recognized_count}</p>
+                    <p>Unknown: ${results.unknown_count}</p>
+                </div>
+            `;
+        }
+        
+        // Crowd Monitoring Results
+        if (results.crowd_count !== undefined) {
+            resultsHTML += `
+                <div class="result-item">
+                    <h4><i class="fas fa-users"></i> Crowd Monitoring</h4>
+                    <p>Estimated Count: ${results.crowd_count}</p>
+                    <p>Density Map: ${results.density_available ? 'Available' : 'Not Available'}</p>
+                </div>
+            `;
+        }
+        
+        // Vehicle Counting Results
+        if (results.total_count !== undefined) {
+            resultsHTML += `
+                <div class="result-item">
+                    <h4><i class="fas fa-car"></i> Vehicle Counting</h4>
+                    <p>Total Vehicles: ${results.total_count}</p>
+            `;
+            
+            if (results.vehicle_counts) {
+                Object.entries(results.vehicle_counts).forEach(([type, count]) => {
+                    if (count > 0) {
+                        resultsHTML += `<p>${type.charAt(0).toUpperCase() + type.slice(1)}: ${count}</p>`;
+                    }
+                });
+            }
+            
+            resultsHTML += '</div>';
+        }
+        
+        // ANPR Results
+        if (results.detected_plates !== undefined) {
+            resultsHTML += `
+                <div class="result-item">
+                    <h4><i class="fas fa-id-card"></i> Number Plate Recognition</h4>
+                    <p>Detected Plates: ${results.plate_count}</p>
+            `;
+            
+            if (results.detected_plates.length > 0) {
+                results.detected_plates.forEach(plate => {
+                    resultsHTML += `<p>Plate: ${plate.text} (${(plate.confidence * 100).toFixed(1)}%)</p>`;
+                });
+            }
+            
+            resultsHTML += '</div>';
+        }
+        
+        // Weapon Detection Results
+        if (results.threat_level !== undefined) {
+            const threatColor = results.threat_level === 'HIGH' ? 'color: #ff4757;' : 'color: #2ed573;';
+            resultsHTML += `
+                <div class="result-item">
+                    <h4><i class="fas fa-shield-alt"></i> Weapon Detection</h4>
+                    <p style="${threatColor}">Threat Level: ${results.threat_level}</p>
+                    <p>Detected Weapons: ${results.weapon_count}</p>
+            `;
+            
+            if (results.detected_weapons && results.detected_weapons.length > 0) {
+                results.detected_weapons.forEach(weapon => {
+                    resultsHTML += `<p style="color: #ff4757;">⚠️ ${weapon.type.toUpperCase()} detected (${(weapon.confidence * 100).toFixed(1)}%)</p>`;
+                });
+            }
+            
+            resultsHTML += '</div>';
+        }
+        
+        resultsHTML += '</div>';
+        container.innerHTML = resultsHTML;
+    }
+    
+    updateProcessorButtons() {
+        document.querySelectorAll('.btn-processing').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-processor') === this.currentProcessor) {
+                btn.classList.add('active');
+            }
+        });
+    }
+    
+    updateUI() {
+        // Update current mode and source display
+        document.getElementById('currentMode').textContent = this.currentProcessor || 'None';
+        document.getElementById('currentSource').textContent = this.currentSource || 'None';
+        
+        // Update button states
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        
+        const canStart = this.currentSource && this.currentProcessor && !this.isProcessing;
+        const canStop = this.isProcessing;
+        
+        startBtn.disabled = !canStart;
+        stopBtn.disabled = !canStop;
+        
+        // Update processor buttons
+        this.updateProcessorButtons();
+    }
+    
+    showLoading() {
+        document.getElementById('loadingOverlay').classList.add('show');
+    }
+    
+    hideLoading() {
+        document.getElementById('loadingOverlay').classList.remove('show');
+    }
+}
+
+// Initialize the app when the DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    new SmartEyeApp();
+});
