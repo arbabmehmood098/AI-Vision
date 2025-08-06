@@ -51,6 +51,7 @@ class SmartEyeApp {
             if (data.success) {
                 this.currentProcessor = data.processor;
                 this.updateProcessorButtons();
+                this.updateUI();
                 console.log(`Processor set to: ${data.processor}`);
             } else {
                 alert('Failed to set processor');
