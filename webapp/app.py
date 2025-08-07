@@ -165,6 +165,21 @@ def handle_set_processor(data):
     emit('processor_set', {'success': success, 'processor': processor_name})
 
 
+@socketio.on('set_crowd_mode')
+def handle_set_crowd_mode(data):
+    mode = data.get('mode')
+    if mode in ['low_density', 'high_density']:
+        crowd_processor = video_processor.processors.get('crowd_monitoring')
+        if crowd_processor:
+            success = crowd_processor.set_mode(mode)
+            emit('crowd_mode_set', {'success': success, 'mode': mode})
+        else:
+            emit('crowd_mode_set', {'success': False,
+                 'error': 'Crowd processor not available'})
+    else:
+        emit('crowd_mode_set', {'success': False, 'error': 'Invalid mode'})
+
+
 @socketio.on('start_processing')
 def handle_start_processing():
     video_processor.start_processing()

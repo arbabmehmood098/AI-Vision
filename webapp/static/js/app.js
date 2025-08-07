@@ -58,6 +58,14 @@ class SmartEyeApp {
             }
         });
         
+        this.socket.on('crowd_mode_set', (data) => {
+            if (data.success) {
+                console.log(`Crowd mode set to: ${data.mode}`);
+            } else {
+                alert(data.error || 'Failed to set crowd mode');
+            }
+        });
+        
         this.socket.on('processing_started', (data) => {
             this.isProcessing = true;
             this.updateUI();
@@ -100,7 +108,20 @@ class SmartEyeApp {
             btn.addEventListener('click', () => {
                 const processor = btn.getAttribute('data-processor');
                 this.setProcessor(processor);
+                
+                // Show/hide crowd mode selector for crowd monitoring
+                if (processor === 'crowd_monitoring') {
+                    document.getElementById('crowdModeSelector').style.display = 'block';
+                } else {
+                    document.getElementById('crowdModeSelector').style.display = 'none';
+                }
             });
+        });
+        
+        // Crowd mode selector
+        document.getElementById('crowdMode').addEventListener('change', (e) => {
+            const mode = e.target.value;
+            this.setCrowdMode(mode);
         });
     }
     
@@ -155,6 +176,10 @@ class SmartEyeApp {
     
     setProcessor(processor) {
         this.socket.emit('set_processor', { processor: processor });
+    }
+    
+    setCrowdMode(mode) {
+        this.socket.emit('set_crowd_mode', { mode: mode });
     }
     
     startProcessing() {
