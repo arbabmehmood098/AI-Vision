@@ -78,6 +78,14 @@ class SmartEyeApp {
             this.hideVideoFrame();
             console.log('Processing stopped');
         });
+        
+        this.socket.on('processing_error', (data) => {
+            this.isProcessing = false;
+            this.updateUI();
+            this.hideVideoFrame();
+            alert(`Processing error: ${data.error}`);
+            console.log('Processing error:', data.error);
+        });
     }
     
     initEventListeners() {

@@ -77,6 +77,13 @@ class VideoProcessor:
 
     def start_processing(self):
         """Start video processing"""
+        # Reinitialize video capture if it was released
+        if self.cap is None or not self.cap.isOpened():
+            if self.video_source == 'webcam':
+                self.cap = cv2.VideoCapture(0)
+            elif self.video_source == 'upload' and self.uploaded_video_path:
+                self.cap = cv2.VideoCapture(self.uploaded_video_path)
+
         self.processing_active = True
         # Use Flask-SocketIO's background task for eventlet compatibility
         socketio.start_background_task(self._process_video)
@@ -113,6 +120,12 @@ class VideoProcessor:
                 # Yield to eventlet event loop for proper async delivery
                 socketio.sleep(0)
             time.sleep(0.033)  # ~30 FPS
+
+        # If we exit the loop and processing is still active, there was an error
+        if self.processing_active:
+            self.processing_active = False
+            socketio.emit('processing_error', {
+                          'error': 'Video capture failed'})
 
 
 # Global video processor instance
