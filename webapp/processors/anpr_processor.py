@@ -29,27 +29,35 @@ class ANPRProcessor:
         self.detected_plates_session = set()  # Store unique plate texts
         self.plate_details_session = {}  # Store plate details with confidence
 
+        # NEW: Enhanced features
+        self.ocr_cache = {}  # Cache for OCR results to avoid re-processing same plates
+        self.plate_detections_buffer = []  # Buffer for quality-based processing
+        self.text_votes = {}  # Voting system for consensus
+        self.frame_counter = 0
+
     def reset_session(self):
         """Reset the session storage - called when processing starts"""
         self.detected_plates_session.clear()
         self.plate_details_session.clear()
+        self.ocr_cache.clear()
+        self.plate_detections_buffer.clear()
+        self.text_votes.clear()
+        self.frame_counter = 0
         print("ANPR session storage reset")
 
     def validate_text(self, text):
-        cleaned = re.sub(r'[^A-Za-z0-9\-\s]', '', text).strip().upper()
-        cleaned = re.sub(r'\s+', ' ', cleaned)
-        patterns = [
-            r'^[A-Z]{2,3}[-\s]?\d{3,4}$',
-            r'^[A-Z]{3}[-\s]?\d{2,3}[A-Z]?$',
-            r'^[A-Z]{2}[-\s]?\d{2,4}[-\s]?[A-Z]?$'
-        ]
-        for pattern in patterns:
-            if re.match(pattern, cleaned):
-                return cleaned
-        if len(cleaned) >= 6 and re.match(r'^[A-Z]{3}\d{3,4}$', cleaned):
-            return cleaned[:3] + '-' + cleaned[3:]
-        if 4 <= len(cleaned) <= 8:
-            return cleaned
+        # Remove non-alphanumeric characters except dash and space
+        cleaned = re.sub(r'[^A-Za-z0-9\s\-]', '', text).upper()
+
+        # Normalize to a consistent format: remove spaces/dashes
+        normalized = re.sub(r'[\s\-]', '', cleaned)
+
+        # Match 1–4 letters followed by 1–4 digits
+        match = re.match(r'^([A-Z]{1,4})(\d{1,4})$', normalized)
+        if match:
+            prefix, number = match.groups()
+            return f"{prefix}-{number}"
+
         return "NOT_DETECTED"
 
     def crop_plate(self, image, x1, y1, x2, y2, pad=0.1):
@@ -73,9 +81,47 @@ class ANPRProcessor:
         enhanced = clahe.apply(blur)
         return cv2.bilateralFilter(enhanced, 9, 75, 75)
 
+    def calculate_plate_quality(self, plate_image):
+        """NEW: Calculate quality score for plate selection"""
+        try:
+            if plate_image is None or plate_image.size == 0:
+                return 0
+
+            if len(plate_image.shape) == 3:
+                gray = cv2.cvtColor(plate_image, cv2.COLOR_BGR2GRAY)
+            else:
+                gray = plate_image
+
+            # Sharpness (Laplacian variance)
+            laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
+
+            # Contrast
+            contrast = gray.std()
+
+            # Size factor
+            size_factor = gray.shape[0] * gray.shape[1]
+
+            # Brightness score (prefer well-lit plates)
+            mean_brightness = gray.mean()
+            brightness_score = 255 - abs(mean_brightness - 128)
+
+            # Combined quality score
+            quality_score = (laplacian_var * 0.4 + contrast * 0.3 +
+                             size_factor * 0.0001 + brightness_score * 0.3)
+
+            return quality_score
+        except Exception as e:
+            return 0
+
     def run_ocr(self, image):
+        """Enhanced OCR with caching"""
         if image is None or image.size == 0:
             return "NOT_DETECTED", 0.0
+
+        # NEW: Create cache key based on image characteristics
+        cache_key = f"{image.shape}_{np.mean(image):.2f}"
+        if cache_key in self.ocr_cache:
+            return self.ocr_cache[cache_key]
 
         methods = [
             ("Preprocessed", self.preprocess_plate(image)),
@@ -95,7 +141,11 @@ class ANPRProcessor:
                         best_text, best_conf = validated, conf
             except:
                 continue
-        return best_text, best_conf
+
+        # NEW: Cache the result
+        result = (best_text, best_conf)
+        self.ocr_cache[cache_key] = result
+        return result
 
     def _process_yolov8_results(self, results):
         detections = []
@@ -112,7 +162,83 @@ class ANPRProcessor:
                         })
         return detections
 
+    def _add_to_detection_buffer(self, plate_image, yolo_conf, bbox):
+        """NEW: Add detection to buffer with quality scoring"""
+        quality_score = self.calculate_plate_quality(plate_image)
+
+        detection_data = {
+            'frame_number': self.frame_counter,
+            'yolo_confidence': yolo_conf,
+            'quality_score': quality_score,
+            'bbox': bbox,
+            'plate_image': plate_image.copy() if plate_image is not None else None
+        }
+
+        self.plate_detections_buffer.append(detection_data)
+
+        # Keep buffer size manageable (last 20 detections)
+        if len(self.plate_detections_buffer) > 20:
+            self.plate_detections_buffer.pop(0)
+
+    def _process_top_quality_detections(self):
+        """NEW: Process top quality detections for final OCR"""
+        if not self.plate_detections_buffer:
+            return []
+
+        # Sort by quality score and take top 5
+        sorted_detections = sorted(self.plate_detections_buffer,
+                                   key=lambda x: x['quality_score'], reverse=True)
+        top_detections = sorted_detections[:min(5, len(sorted_detections))]
+
+        processed_results = []
+        for detection in top_detections:
+            if detection['plate_image'] is not None:
+                text, ocr_conf = self.run_ocr(detection['plate_image'])
+
+                result = {
+                    'text': text,
+                    'ocr_confidence': ocr_conf,
+                    'yolo_confidence': detection['yolo_confidence'],
+                    'quality_score': detection['quality_score'],
+                    'frame_number': detection['frame_number'],
+                    'bbox': detection['bbox']
+                }
+                processed_results.append(result)
+
+                # NEW: Add to voting system
+                if text != "NOT_DETECTED":
+                    normalized_text = text.replace(
+                        ' ', '').replace('-', '').upper()
+                    self.text_votes[normalized_text] = self.text_votes.get(
+                        normalized_text, 0) + 1
+
+        return processed_results
+
+    def _get_consensus_result(self):
+        """NEW: Get consensus result from voting system"""
+        if not self.text_votes:
+            return None
+
+        # Get most voted text
+        most_common_text = max(self.text_votes.keys(), key=self.text_votes.get)
+        vote_count = self.text_votes[most_common_text]
+
+        # Format back to readable format (add hyphen if needed)
+        if len(most_common_text) >= 6 and re.match(r'^[A-Z]{3}\d{3,4}$', most_common_text):
+            formatted_text = most_common_text[:3] + '-' + most_common_text[3:]
+        else:
+            formatted_text = most_common_text
+
+        return {
+            'text': formatted_text,
+            'votes': vote_count,
+            'total_votes': sum(self.text_votes.values()),
+            'confidence_ratio': vote_count / sum(self.text_votes.values())
+        }
+
     def process_frame(self, frame):
+        self.frame_counter += 1
+
         results = {
             'detected_plates': [],  # Current frame detections
             'plate_count': 0,       # Current frame count
@@ -132,6 +258,11 @@ class ANPRProcessor:
             x1, y1, x2, y2 = det['bbox']
             yolo_conf = det['confidence']
             plate_img = self.crop_plate(frame, x1, y1, x2, y2)
+
+            # NEW: Add to quality-based buffer
+            self._add_to_detection_buffer(
+                plate_img, yolo_conf, (x1, y1, x2, y2))
+
             text, ocr_conf = self.run_ocr(plate_img)
 
             if text != "NOT_DETECTED" and ocr_conf > 0.5:
@@ -165,10 +296,34 @@ class ANPRProcessor:
                 cv2.putText(frame, label, (x1, y1 - 10),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
 
+        # NEW: Process top quality detections every 10 frames for consensus
+        if self.frame_counter % 10 == 0:
+            quality_results = self._process_top_quality_detections()
+            consensus = self._get_consensus_result()
+
+            if consensus and consensus['confidence_ratio'] >= 0.6:  # 60% consensus
+                print(
+                    f"🗳️ Consensus: '{consensus['text']}' ({consensus['votes']}/{consensus['total_votes']} votes)")
+
+                # Add consensus result to session if not already present
+                if consensus['text'] not in self.detected_plates_session:
+                    self.detected_plates_session.add(consensus['text'])
+                    self.plate_details_session[consensus['text']] = {
+                        'confidence': consensus['confidence_ratio'],
+                        'yolo_confidence': 0.9,  # High confidence for consensus
+                        'consensus': True
+                    }
+
         # Update results with session data
         results['plate_count'] = len(results['detected_plates'])
         results['session_plates'] = list(self.detected_plates_session)
         results['session_count'] = len(self.detected_plates_session)
         results['plate_details'] = dict(self.plate_details_session)
+
+        # NEW: Add enhanced features to results
+        results['cache_size'] = len(self.ocr_cache)
+        results['buffer_size'] = len(self.plate_detections_buffer)
+        results['voting_entries'] = len(self.text_votes)
+        results['frame_number'] = self.frame_counter
 
         return frame, results
