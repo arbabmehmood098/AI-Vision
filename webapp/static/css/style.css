@@ -219,6 +219,27 @@ body {
 
 .results-container {
     min-height: 200px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+
+/* Custom scrollbar for results */
+.results-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.results-container::-webkit-scrollbar-track {
+    background: #181A1B;
+    border-radius: 3px;
+}
+
+.results-container::-webkit-scrollbar-thumb {
+    background: #FFA726;
+    border-radius: 3px;
+}
+
+.results-container::-webkit-scrollbar-thumb:hover {
+    background: #FF9100;
 }
 
 .no-results {
@@ -257,6 +278,29 @@ body {
     margin: 5px 0;
     color: #F5F5F7;
     font-weight: 400;
+}
+
+/* Session Tags Styling */
+.session-tag {
+    display: inline-block;
+    margin: 2px 8px 2px 0;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.85em;
+    font-weight: 500;
+    background: #2c5234;
+    color: #F5F5F7;
+    border: 1px solid rgba(255,167,38,0.3);
+}
+
+.plate-tag {
+    background: #4a3728;
+    border-color: rgba(255,167,38,0.3);
+}
+
+.person-tag {
+    background: #2c5234;
+    border-color: rgba(255,167,38,0.3);
 }
 
 /* Buttons */

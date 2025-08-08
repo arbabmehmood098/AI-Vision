@@ -77,6 +77,12 @@ class VideoProcessor:
 
     def start_processing(self):
         """Start video processing"""
+        # Reset session storage for processors that support it
+        if hasattr(self.current_processor, 'reset_session'):
+            self.current_processor.reset_session()
+            print(
+                f"Session storage reset for {type(self.current_processor).__name__}")
+
         # Reinitialize video capture if it was released
         if self.cap is None or not self.cap.isOpened():
             if self.video_source == 'webcam':

@@ -234,16 +234,53 @@ class SmartEyeApp {
         
         let resultsHTML = '<div class="results-content">';
         
-        // Face Recognition Results
+        // Face Recognition Results - Show session data
         if (results.detected_faces !== undefined) {
             resultsHTML += `
                 <div class="result-item">
                     <h4><i class="fas fa-user-check"></i> Face Recognition</h4>
-                    <p>Total Faces: ${results.detected_faces.length}</p>
-                    <p>Recognized: ${results.recognized_count}</p>
-                    <p>Unknown: ${results.unknown_count}</p>
-                </div>
+                    <p><strong>Current Frame:</strong> ${results.detected_faces.length} faces</p>
+                    <p>Recognized: ${results.recognized_count} | Unknown: ${results.unknown_count}</p>
+                    <p><strong>Session Total:</strong> ${results.session_count} unique people</p>
             `;
+            
+            // Show list of all recognized people this session
+            if (results.session_people && results.session_people.length > 0) {
+                resultsHTML += '<div style="margin-top: 8px;"><strong>Recognized People:</strong><br>';
+                results.session_people.forEach(person => {
+                    const confidence = results.people_details && results.people_details[person] 
+                        ? (results.people_details[person].confidence * 100).toFixed(1) 
+                        : 'N/A';
+                    resultsHTML += `<span style="display: inline-block; margin: 2px 8px 2px 0; padding: 2px 8px; background: #2c5234; border-radius: 12px; font-size: 0.85em;">👤 ${person} (${confidence}%)</span>`;
+                });
+                resultsHTML += '</div>';
+            }
+            
+            resultsHTML += '</div>';
+        }
+        
+        // ANPR Results - Show session data
+        if (results.detected_plates !== undefined) {
+            resultsHTML += `
+                <div class="result-item">
+                    <h4><i class="fas fa-id-card"></i> Number Plate Recognition</h4>
+                    <p><strong>Current Frame:</strong> ${results.plate_count} plates</p>
+                    <p><strong>Session Total:</strong> ${results.session_count} unique plates</p>
+            `;
+            
+            // Show list of all detected plates this session
+            if (results.session_plates && results.session_plates.length > 0) {
+                resultsHTML += '<div style="margin-top: 8px;"><strong>Detected Plates:</strong><br>';
+                results.session_plates.forEach(plate => {
+                    const confidence = results.plate_details && results.plate_details[plate] 
+                        ? (results.plate_details[plate].confidence * 100).toFixed(1) 
+                        : 'N/A';
+                    resultsHTML += `<span style="display: inline-block; margin: 2px 8px 2px 0; padding: 2px 8px; background: #4a3728; border-radius: 12px; font-size: 0.85em;">🚗 ${plate} (${confidence}%)</span>`;
+                });
+                resultsHTML += '</div>';
+            }
+            
+            resultsHTML += '</div>';
         }
         
         // Crowd Monitoring Results
@@ -251,6 +288,7 @@ class SmartEyeApp {
             resultsHTML += `
                 <div class="result-item">
                     <h4><i class="fas fa-users"></i> Crowd Monitoring</h4>
+                    <p>Mode: ${results.mode || 'Unknown'}</p>
                     <p>Estimated Count: ${results.crowd_count}</p>
                     <p>Density Map: ${results.density_available ? 'Available' : 'Not Available'}</p>
                 </div>
@@ -270,23 +308,6 @@ class SmartEyeApp {
                     if (count > 0) {
                         resultsHTML += `<p>${type.charAt(0).toUpperCase() + type.slice(1)}: ${count}</p>`;
                     }
-                });
-            }
-            
-            resultsHTML += '</div>';
-        }
-        
-        // ANPR Results
-        if (results.detected_plates !== undefined) {
-            resultsHTML += `
-                <div class="result-item">
-                    <h4><i class="fas fa-id-card"></i> Number Plate Recognition</h4>
-                    <p>Detected Plates: ${results.plate_count}</p>
-            `;
-            
-            if (results.detected_plates.length > 0) {
-                results.detected_plates.forEach(plate => {
-                    resultsHTML += `<p>Plate: ${plate.text} (${(plate.confidence * 100).toFixed(1)}%)</p>`;
                 });
             }
             

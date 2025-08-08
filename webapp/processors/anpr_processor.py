@@ -25,6 +25,16 @@ class ANPRProcessor:
             print(f"❌ Failed to initialize EasyOCR: {e}")
             self.ocr_reader = None
 
+        # Session storage for detected plates (persists across frames)
+        self.detected_plates_session = set()  # Store unique plate texts
+        self.plate_details_session = {}  # Store plate details with confidence
+
+    def reset_session(self):
+        """Reset the session storage - called when processing starts"""
+        self.detected_plates_session.clear()
+        self.plate_details_session.clear()
+        print("ANPR session storage reset")
+
     def validate_text(self, text):
         cleaned = re.sub(r'[^A-Za-z0-9\-\s]', '', text).strip().upper()
         cleaned = re.sub(r'\s+', ' ', cleaned)
@@ -104,8 +114,12 @@ class ANPRProcessor:
 
     def process_frame(self, frame):
         results = {
-            'detected_plates': [],
-            'plate_count': 0
+            'detected_plates': [],  # Current frame detections
+            'plate_count': 0,       # Current frame count
+            # All unique plates this session
+            'session_plates': list(self.detected_plates_session),
+            # Total unique plates this session
+            'session_count': len(self.detected_plates_session)
         }
 
         if self.model is None or self.ocr_reader is None:
@@ -121,6 +135,7 @@ class ANPRProcessor:
             text, ocr_conf = self.run_ocr(plate_img)
 
             if text != "NOT_DETECTED" and ocr_conf > 0.5:
+                # Add to current frame results
                 results['detected_plates'].append({
                     'text': text,
                     'confidence': ocr_conf,
@@ -128,11 +143,32 @@ class ANPRProcessor:
                     'bbox': [x1, y1, x2, y2]
                 })
 
-                # Draw
+                # Add to session storage (no duplicates)
+                if text not in self.detected_plates_session:
+                    self.detected_plates_session.add(text)
+                    self.plate_details_session[text] = {
+                        'confidence': ocr_conf,
+                        'yolo_confidence': yolo_conf
+                    }
+                    print(
+                        f"New plate detected: {text} (Session total: {len(self.detected_plates_session)})")
+                else:
+                    # Update confidence if higher
+                    if ocr_conf > self.plate_details_session[text]['confidence']:
+                        self.plate_details_session[text]['confidence'] = ocr_conf
+                        self.plate_details_session[text]['yolo_confidence'] = yolo_conf
+
+                # Draw on frame
                 color = (0, 255, 0)
                 label = f"{text} ({ocr_conf:.2f})"
                 cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
                 cv2.putText(frame, label, (x1, y1 - 10),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+
+        # Update results with session data
         results['plate_count'] = len(results['detected_plates'])
+        results['session_plates'] = list(self.detected_plates_session)
+        results['session_count'] = len(self.detected_plates_session)
+        results['plate_details'] = dict(self.plate_details_session)
+
         return frame, results
