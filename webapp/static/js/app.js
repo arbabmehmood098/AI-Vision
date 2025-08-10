@@ -315,23 +315,46 @@ class SmartEyeApp {
         }
         
         // Weapon Detection Results
-        if (results.threat_level !== undefined) {
-            const threatColor = results.threat_level === 'HIGH' ? 'color: #ff4757;' : 'color: #2ed573;';
-            resultsHTML += `
-                <div class="result-item">
-                    <h4><i class="fas fa-shield-alt"></i> Weapon Detection</h4>
-                    <p style="${threatColor}">Threat Level: ${results.threat_level}</p>
-                    <p>Detected Weapons: ${results.weapon_count}</p>
-            `;
-            
-            if (results.detected_weapons && results.detected_weapons.length > 0) {
-                results.detected_weapons.forEach(weapon => {
-                    resultsHTML += `<p style="color: #ff4757;">⚠️ ${weapon.type.toUpperCase()} detected (${(weapon.confidence * 100).toFixed(1)}%)</p>`;
-                });
-            }
-            
+    if (results.threat_level !== undefined) {
+        const threatColor = results.threat_level === 'HIGH' ? 'color: #ff4757; font-weight: bold;' : 
+                        results.threat_level === 'MEDIUM' ? 'color: #ffa726; font-weight: bold;' : 
+                        'color: #2ed573; font-weight: bold;';
+        
+        resultsHTML += `
+            <div class="result-item">
+                <h4><i class="fas fa-shield-alt"></i> Weapon Detection</h4>
+                <p style="${threatColor}">Threat Level: ${results.threat_level}</p>
+                <p><strong>Total Weapons:</strong> ${results.weapon_count || 0}</p>
+        `;
+        
+        // Show individual weapon counts
+        if (results.gun_count !== undefined && results.gun_count > 0) {
+            resultsHTML += `<p style="color: #ff4757;">🔫 Guns: ${results.gun_count}</p>`;
+        }
+        
+        if (results.knife_count !== undefined && results.knife_count > 0) {
+            resultsHTML += `<p style="color: #ff4757;">🔪 Knives: ${results.knife_count}</p>`;
+        }
+        
+        // Show detailed detection list if any weapons detected
+        if (results.detected_weapons && results.detected_weapons.length > 0) {
+            resultsHTML += '<div style="margin-top: 8px;"><strong>Active Detections:</strong><br>';
+            results.detected_weapons.forEach((weapon, index) => {
+                const confidence = (weapon.confidence * 100).toFixed(1);
+                const weaponIcon = weapon.weapon_type === 'gun' ? '🔫' : '🔪';
+                resultsHTML += `<span style="display: inline-block; margin: 2px 8px 2px 0; padding: 2px 8px; background: #8B0000; border-radius: 12px; font-size: 0.85em; color: white;">${weaponIcon} ${weapon.weapon_type.toUpperCase()} (${confidence}%)</span>`;
+            });
             resultsHTML += '</div>';
         }
+        
+        // Show "All Clear" message when no weapons
+        if (results.weapon_count === 0) {
+            resultsHTML += `<p style="color: #2ed573;">✅ Area Clear - No Weapons Detected</p>`;
+        }
+        
+        resultsHTML += '</div>';
+    }
+
         
         resultsHTML += '</div>';
         container.innerHTML = resultsHTML;
