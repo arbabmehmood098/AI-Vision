@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weapon Detection - Smart Eye</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/weapon_detection.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="page-container">
+        <!-- Header -->
+        <header class="page-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <a href="/dashboard" class="back-btn">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Dashboard
+                    </a>
+                    <h1><i class="fas fa-shield-alt"></i> Weapon Detection</h1>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span id="statusText">Ready</span>
+                    </div>
+                    <div class="threat-level" id="threatLevel">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>LOW</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-grid">
+                <!-- Video Section -->
+                <section class="video-section">
+                    <div class="video-container">
+                        <div class="video-header">
+                            <h3><i class="fas fa-video"></i> Security Camera Feed</h3>
+                            <div class="video-controls">
+                                <button id="startBtn" class="btn btn-primary">
+                                    <i class="fas fa-play"></i> Start Detection
+                                </button>
+                                <button id="stopBtn" class="btn btn-secondary" disabled>
+                                    <i class="fas fa-stop"></i> Stop
+                                </button>
+                                <button id="emergencyBtn" class="btn btn-danger" disabled>
+                                    <i class="fas fa-exclamation-triangle"></i> Emergency
+                                </button>
+                            </div>
+                        </div>
+                        <div class="video-wrapper">
+                            <video id="videoFeed" autoplay muted></video>
+                            <canvas id="canvas" style="display: none;"></canvas>
+                            <div class="video-overlay">
+                                <div class="detection-info">
+                                    <span id="weaponCount">Weapons: 0</span>
+                                    <span id="threatStatus">Threat: LOW</span>
+                                </div>
+                                <div class="alert-border" id="alertBorder"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Alert Section -->
+                <aside class="alert-section">
+                    <div class="alert-header">
+                        <h3><i class="fas fa-exclamation-triangle"></i> Security Alerts</h3>
+                        <div class="alert-controls">
+                            <button id="clearAlerts" class="btn btn-outline">
+                                <i class="fas fa-trash"></i> Clear
+                            </button>
+                            <button id="testAlert" class="btn btn-warning">
+                                <i class="fas fa-bell"></i> Test
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="threat-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Current Threat</h4>
+                                <span class="stat-value" id="currentThreat">LOW</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Total Alerts</h4>
+                                <span class="stat-value" id="totalAlerts">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Response Time</h4>
+                                <span class="stat-value" id="responseTime">0ms</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Detection Rate</h4>
+                                <span class="stat-value" id="detectionRate">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-log">
+                        <h4><i class="fas fa-list"></i> Alert History</h4>
+                        <div class="log-container" id="alertLog">
+                            <div class="no-alerts">
+                                <i class="fas fa-shield-alt"></i>
+                                <p>No alerts detected</p>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- Weapon Details Section -->
+            <section class="weapon-details-section">
+                <div class="details-header">
+                    <h3><i class="fas fa-info-circle"></i> Detected Weapons</h3>
+                    <div class="details-controls">
+                        <button id="reportIncident" class="btn btn-danger" disabled>
+                            <i class="fas fa-flag"></i> Report Incident
+                        </button>
+                        <button id="exportReport" class="btn btn-outline" disabled>
+                            <i class="fas fa-download"></i> Export Report
+                        </button>
+                    </div>
+                </div>
+                <div class="details-content" id="weaponDetails">
+                    <div class="no-weapons">
+                        <i class="fas fa-shield-alt"></i>
+                        <p>No weapons detected</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Panel -->
+            <section class="settings-panel">
+                <div class="settings-header">
+                    <h3><i class="fas fa-cog"></i> Detection Settings</h3>
+                    <button id="toggleSettings" class="btn btn-outline">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="settings-content" id="settingsContent">
+                    <div class="settings-grid">
+                        <div class="setting-group">
+                            <label for="detectionSensitivity">Detection Sensitivity</label>
+                            <input type="range" id="detectionSensitivity" min="0.1" max="1.0" step="0.1" value="0.6">
+                            <span id="sensitivityValue">0.6</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label for="threatThreshold">Threat Threshold</label>
+                            <input type="range" id="threatThreshold" min="0.1" max="1.0" step="0.1" value="0.7">
+                            <span id="thresholdValue">0.7</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label for="minWeaponSize">Minimum Weapon Size</label>
+                            <input type="range" id="minWeaponSize" min="50" max="200" step="10" value="100">
+                            <span id="minSizeValue">100px</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableAudioAlerts" checked>
+                                Enable Audio Alerts
+                            </label>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableVisualAlerts" checked>
+                                Enable Visual Alerts
+                            </label>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableAutoReport" checked>
+                                Enable Auto Report
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/weapon_detection.js') }}"></script>
+</body>
+</html>

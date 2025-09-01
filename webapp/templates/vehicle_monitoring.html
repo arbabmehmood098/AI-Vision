@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Monitoring - Smart Eye</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/vehicle_monitoring.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="page-container">
+        <!-- Header -->
+        <header class="page-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <a href="/dashboard" class="back-btn">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Dashboard
+                    </a>
+                    <h1><i class="fas fa-car"></i> Vehicle Monitoring</h1>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span id="statusText">Ready</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-grid">
+                <!-- Video Section -->
+                <section class="video-section">
+                    <div class="video-container">
+                        <div class="video-header">
+                            <h3><i class="fas fa-video"></i> Traffic Camera Feed</h3>
+                            <div class="video-controls">
+                                <button id="startBtn" class="btn btn-primary">
+                                    <i class="fas fa-play"></i> Start Monitoring
+                                </button>
+                                <button id="stopBtn" class="btn btn-secondary" disabled>
+                                    <i class="fas fa-stop"></i> Stop
+                                </button>
+                                <button id="resetBtn" class="btn btn-warning" disabled>
+                                    <i class="fas fa-refresh"></i> Reset Count
+                                </button>
+                            </div>
+                        </div>
+                        <div class="video-wrapper">
+                            <video id="videoFeed" autoplay muted></video>
+                            <canvas id="canvas" style="display: none;"></canvas>
+                            <div class="video-overlay">
+                                <div class="detection-info">
+                                    <span id="vehicleCount">Vehicles: 0</span>
+                                    <span id="sessionTotal">Session: 0</span>
+                                </div>
+                                <div class="counting-line" id="countingLine"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Analytics Section -->
+                <aside class="analytics-section">
+                    <div class="analytics-header">
+                        <h3><i class="fas fa-chart-line"></i> Traffic Analytics</h3>
+                        <div class="time-selector">
+                            <select id="timeRange">
+                                <option value="1h">Last Hour</option>
+                                <option value="6h">Last 6 Hours</option>
+                                <option value="24h" selected>Last 24 Hours</option>
+                                <option value="7d">Last 7 Days</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-car"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Current Vehicles</h4>
+                                <span class="stat-value" id="currentVehicles">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Total Count</h4>
+                                <span class="stat-value" id="totalVehicles">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-tachometer-alt"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Peak Count</h4>
+                                <span class="stat-value" id="peakVehicles">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Avg/Min</h4>
+                                <span class="stat-value" id="avgPerMinute">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <h4><i class="fas fa-chart-area"></i> Traffic Flow</h4>
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- Vehicle Log Section -->
+            <section class="vehicle-log-section">
+                <div class="log-header">
+                    <h3><i class="fas fa-list"></i> Vehicle Detection Log</h3>
+                    <div class="log-controls">
+                        <button id="exportLog" class="btn btn-outline">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                        <button id="clearLog" class="btn btn-outline">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                <div class="log-container" id="vehicleLog">
+                    <div class="log-entry">
+                        <span class="log-time">Ready to start vehicle monitoring...</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Panel -->
+            <section class="settings-panel">
+                <div class="settings-header">
+                    <h3><i class="fas fa-cog"></i> Monitoring Settings</h3>
+                    <button id="toggleSettings" class="btn btn-outline">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="settings-content" id="settingsContent">
+                    <div class="settings-grid">
+                        <div class="setting-group">
+                            <label for="detectionSensitivity">Detection Sensitivity</label>
+                            <input type="range" id="detectionSensitivity" min="0.1" max="1.0" step="0.1" value="0.7">
+                            <span id="sensitivityValue">0.7</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label for="minVehicleSize">Minimum Vehicle Size</label>
+                            <input type="range" id="minVehicleSize" min="50" max="200" step="10" value="100">
+                            <span id="minSizeValue">100px</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label for="countingLinePosition">Counting Line Position</label>
+                            <input type="range" id="countingLinePosition" min="0" max="100" step="5" value="50">
+                            <span id="linePositionValue">50%</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableDirectionDetection" checked>
+                                Enable Direction Detection
+                            </label>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableSpeedEstimation" checked>
+                                Enable Speed Estimation
+                            </label>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableAlerts" checked>
+                                Enable Traffic Alerts
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/vehicle_monitoring.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANPR System - Smart Eye</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/anpr.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="page-container">
+        <!-- Header -->
+        <header class="page-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <a href="/dashboard" class="back-btn">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Dashboard
+                    </a>
+                    <h1><i class="fas fa-id-card"></i> ANPR System</h1>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span id="statusText">Ready</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-grid">
+                <!-- Video Section -->
+                <section class="video-section">
+                    <div class="video-container">
+                        <div class="video-header">
+                            <h3><i class="fas fa-video"></i> License Plate Camera</h3>
+                            <div class="video-controls">
+                                <button id="startBtn" class="btn btn-primary">
+                                    <i class="fas fa-play"></i> Start ANPR
+                                </button>
+                                <button id="stopBtn" class="btn btn-secondary" disabled>
+                                    <i class="fas fa-stop"></i> Stop
+                                </button>
+                                <button id="captureBtn" class="btn btn-success" disabled>
+                                    <i class="fas fa-camera"></i> Capture
+                                </button>
+                            </div>
+                        </div>
+                        <div class="video-wrapper">
+                            <video id="videoFeed" autoplay muted></video>
+                            <canvas id="canvas" style="display: none;"></canvas>
+                            <div class="video-overlay">
+                                <div class="detection-info">
+                                    <span id="plateCount">Plates: 0</span>
+                                    <span id="sessionTotal">Session: 0</span>
+                                </div>
+                                <div class="detection-zone" id="detectionZone"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Results Section -->
+                <aside class="results-section">
+                    <div class="results-header">
+                        <h3><i class="fas fa-list-alt"></i> Detected Plates</h3>
+                        <div class="results-controls">
+                            <button id="exportResults" class="btn btn-outline">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                            <button id="clearResults" class="btn btn-outline">
+                                <i class="fas fa-trash"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-id-card"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Current Plates</h4>
+                                <span class="stat-value" id="currentPlates">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Total Detected</h4>
+                                <span class="stat-value" id="totalPlates">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Recognition Rate</h4>
+                                <span class="stat-value" id="recognitionRate">0%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Avg Processing</h4>
+                                <span class="stat-value" id="avgProcessing">0ms</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plate-list">
+                        <h4><i class="fas fa-list"></i> Recent Detections</h4>
+                        <div class="plate-container" id="plateList">
+                            <div class="no-plates">
+                                <i class="fas fa-id-card"></i>
+                                <p>No plates detected yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- Plate Details Section -->
+            <section class="plate-details-section">
+                <div class="details-header">
+                    <h3><i class="fas fa-info-circle"></i> Plate Details</h3>
+                    <div class="details-controls">
+                        <button id="validatePlate" class="btn btn-primary" disabled>
+                            <i class="fas fa-check"></i> Validate
+                        </button>
+                        <button id="blacklistPlate" class="btn btn-danger" disabled>
+                            <i class="fas fa-ban"></i> Blacklist
+                        </button>
+                    </div>
+                </div>
+                <div class="details-content" id="plateDetails">
+                    <div class="no-selection">
+                        <i class="fas fa-mouse-pointer"></i>
+                        <p>Select a plate from the list to view details</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Panel -->
+            <section class="settings-panel">
+                <div class="settings-header">
+                    <h3><i class="fas fa-cog"></i> ANPR Settings</h3>
+                    <button id="toggleSettings" class="btn btn-outline">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="settings-content" id="settingsContent">
+                    <div class="settings-grid">
+                        <div class="setting-group">
+                            <label for="detectionSensitivity">Detection Sensitivity</label>
+                            <input type="range" id="detectionSensitivity" min="0.1" max="1.0" step="0.1" value="0.7">
+                            <span id="sensitivityValue">0.7</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label for="minPlateSize">Minimum Plate Size</label>
+                            <input type="range" id="minPlateSize" min="50" max="200" step="10" value="100">
+                            <span id="minSizeValue">100px</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label for="ocrConfidence">OCR Confidence</label>
+                            <input type="range" id="ocrConfidence" min="0.1" max="1.0" step="0.1" value="0.8">
+                            <span id="ocrValue">0.8</span>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableValidation" checked>
+                                Enable Plate Validation
+                            </label>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableBlacklist" checked>
+                                Enable Blacklist Check
+                            </label>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="enableAlerts" checked>
+                                Enable Alerts
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/anpr.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Analytics - Smart Eye</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/live_dashboard.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-eye"></i>
+                    <h2>Smart Eye</h2>
+                </div>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item"><a href="/dashboard" class="nav-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a></li>
+                <li class="nav-item"><a href="/face-recognition" class="nav-link"><i class="fas fa-user-circle"></i><span>Face Recognition</span></a></li>
+                <li class="nav-item"><a href="/vehicle-monitoring" class="nav-link"><i class="fas fa-car"></i><span>Vehicle Monitoring</span></a></li>
+                <li class="nav-item"><a href="/crowd-monitoring" class="nav-link"><i class="fas fa-users"></i><span>Crowd Monitoring</span></a></li>
+                <li class="nav-item"><a href="/anpr" class="nav-link"><i class="fas fa-id-card"></i><span>ANPR System</span></a></li>
+                <li class="nav-item"><a href="/weapon-detection" class="nav-link"><i class="fas fa-shield-alt"></i><span>Weapon Detection</span></a></li>
+                <li class="nav-item active"><a href="/live-dashboard" class="nav-link"><i class="fas fa-chart-line"></i><span>Live Analytics</span></a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <i class="fas fa-chart-line"></i>
+                    Live Analytics Dashboard
+                </div>
+                <div class="header-actions">
+                    <div class="status-indicator">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Live</span>
+                    </div>
+                    <button class="refresh-btn">
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <div class="dashboard-content">
+                <!-- Analytics Grid -->
+                <div class="analytics-grid">
+                    <div class="analytics-card face-count">
+                        <div class="card-header">
+                            <h3 class="card-title">Face Recognition</h3>
+                            <div class="card-icon face">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                        </div>
+                        <div class="metric-value">45</div>
+                        <div class="metric-label">Faces Detected</div>
+                        <div class="metric-change positive">
+                            <i class="fas fa-arrow-up"></i>
+                            +12%
+                        </div>
+                    </div>
+
+                    <div class="analytics-card vehicle-count">
+                        <div class="card-header">
+                            <h3 class="card-title">Vehicle Monitoring</h3>
+                            <div class="card-icon vehicle">
+                                <i class="fas fa-car"></i>
+                            </div>
+                        </div>
+                        <div class="metric-value">23</div>
+                        <div class="metric-label">Vehicles Tracked</div>
+                        <div class="metric-change positive">
+                            <i class="fas fa-arrow-up"></i>
+                            +8%
+                        </div>
+                    </div>
+
+                    <div class="analytics-card crowd-count">
+                        <div class="card-header">
+                            <h3 class="card-title">Crowd Monitoring</h3>
+                            <div class="card-icon crowd">
+                                <i class="fas fa-users"></i>
+                            </div>
+                        </div>
+                        <div class="metric-value">156</div>
+                        <div class="metric-label">People Counted</div>
+                        <div class="metric-change positive">
+                            <i class="fas fa-arrow-up"></i>
+                            +15%
+                        </div>
+                    </div>
+
+                    <div class="analytics-card anpr-count">
+                        <div class="card-header">
+                            <h3 class="card-title">ANPR System</h3>
+                            <div class="card-icon anpr">
+                                <i class="fas fa-id-card"></i>
+                            </div>
+                        </div>
+                        <div class="metric-value">12</div>
+                        <div class="metric-label">Plates Recognized</div>
+                        <div class="metric-change positive">
+                            <i class="fas fa-arrow-up"></i>
+                            +5%
+                        </div>
+                    </div>
+
+                    <div class="analytics-card weapon-count">
+                        <div class="card-header">
+                            <h3 class="card-title">Weapon Detection</h3>
+                            <div class="card-icon weapon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                        </div>
+                        <div class="metric-value">0</div>
+                        <div class="metric-label">Threats Detected</div>
+                        <div class="metric-change neutral">
+                            <i class="fas fa-minus"></i>
+                            0%
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-section">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Real-time Activity</h3>
+                            <div class="chart-controls">
+                                <button class="time-filter active" data-period="1h">1H</button>
+                                <button class="time-filter" data-period="6h">6H</button>
+                                <button class="time-filter" data-period="24h">24H</button>
+                                <button class="time-filter" data-period="7d">7D</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-placeholder">
+                                <i class="fas fa-chart-line" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
+                                <p>Real-time Activity Chart</p>
+                                <small>Live data visualization</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="activity-card">
+                        <div class="activity-header">
+                            <h3 class="activity-title">Live Activity Feed</h3>
+                            <div class="activity-controls">
+                                <button class="time-filter active" data-period="1h">Live</button>
+                            </div>
+                        </div>
+                        <div class="activity-list">
+                            <!-- Activity items will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Status -->
+                <div class="system-status">
+                    <div class="status-item">
+                        <div class="status-item-title">Face Recognition</div>
+                        <div class="status-item-value">Active</div>
+                        <div class="status-item-status online">Online</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-item-title">Vehicle Monitoring</div>
+                        <div class="status-item-value">Active</div>
+                        <div class="status-item-status online">Online</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-item-title">Crowd Monitoring</div>
+                        <div class="status-item-value">Active</div>
+                        <div class="status-item-status online">Online</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-item-title">ANPR System</div>
+                        <div class="status-item-value">Active</div>
+                        <div class="status-item-status online">Online</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-item-title">Weapon Detection</div>
+                        <div class="status-item-value">Active</div>
+                        <div class="status-item-status online">Online</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/live_dashboard.js') }}"></script>
+</body>
+</html>
+

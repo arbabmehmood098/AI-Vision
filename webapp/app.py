@@ -3,7 +3,7 @@ from processors.anpr_processor import ANPRProcessor
 from processors.vehicle_processor import VehicleProcessor
 from processors.crowd_processor import CrowdProcessor
 from processors.face_processor import FaceProcessor
-from flask import Flask, render_template, request, Response, jsonify
+from flask import Flask, render_template, request, Response, jsonify, redirect, url_for
 from flask_socketio import SocketIO, emit
 import cv2
 import base64
@@ -140,7 +140,35 @@ video_processor = VideoProcessor()
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return redirect(url_for('dashboard'))
+
+@app.route('/dashboard')
+def dashboard():
+    return render_template('dashboard.html')
+
+@app.route('/face-recognition')
+def face_recognition():
+    return render_template('face_recognition.html')
+
+@app.route('/vehicle-monitoring')
+def vehicle_monitoring():
+    return render_template('vehicle_monitoring.html')
+
+@app.route('/crowd-monitoring')
+def crowd_monitoring():
+    return render_template('crowd_monitoring.html')
+
+@app.route('/anpr')
+def anpr():
+    return render_template('anpr.html')
+
+@app.route('/weapon-detection')
+def weapon_detection():
+    return render_template('weapon_detection.html')
+
+@app.route('/live-dashboard')
+def live_dashboard():
+    return render_template('live_dashboard.html')
 
 
 @app.route('/upload_video', methods=['POST'])
